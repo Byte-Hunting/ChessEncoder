@@ -3,14 +3,15 @@ from torch.utils.data import Dataset
 from encoder import ChessBoardEncoder
 from collections import Counter
 
+from theme_utils import normalize_theme_list
+
 
 def build_theme_vocab(df, min_frequency=100):
 
     counter = Counter()
 
     for themes in df["themes"]:
-        for theme in themes:
-            counter.update(theme)
+        counter.update(normalize_theme_list(themes))
 
     vocab = {
         theme: idx
@@ -34,11 +35,11 @@ class ChessPuzzleDataset(Dataset):
 
     def encode_themes(self, theme_array):
         """
-        Convert 'fork pin mate' → multi-hot vector
+        Convert 'fork pin mate' to a multi-hot vector.
         """
         vector = torch.zeros(self.num_themes)
 
-        for theme in theme_array:
+        for theme in normalize_theme_list(theme_array):
             if theme in self.theme_vocab:
                 idx = self.theme_vocab[theme]
                 vector[idx] = 1.0
@@ -53,11 +54,11 @@ class ChessPuzzleDataset(Dataset):
         themes = row["themes"]
         rating = row["rating"]
 
-        # FEN → board tensor
+        # FEN to board tensor
         board_tensor = self.encoder.encode(fen)
         board_tensor = torch.tensor(board_tensor)
 
-        # Themes → multi-hot
+        # Themes to multi-hot
         theme_vector = self.encode_themes(themes)
 
         # Normalize rating
